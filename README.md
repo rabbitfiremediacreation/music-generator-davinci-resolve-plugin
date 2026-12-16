@@ -55,3 +55,7 @@ Liest die gespeicherte Verbindung und zeigt Modell und Grenzen (ohne Schlüssel)
 - `lib/resolve.js` – Timeline-Infos, Media-Pool-Import, Platzierung
 - `lib/store.js` – Verbindung und Einstellungen lokal speichern
 - `index.html`, `renderer.js`, `css/`, `alphatester.png` – Oberfläche im Look der Desktop-App
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE).

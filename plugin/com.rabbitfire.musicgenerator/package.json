@@ -2,6 +2,7 @@
     "name": "music-generator-davinci-resolve-plugin",
     "version": "0.1.0",
     "private": true,
+    "license": "MIT",
     "description": "Workflow Integration: Music Generator in DaVinci Resolve Studio",
     "main": "main.js",
     "scripts": {
