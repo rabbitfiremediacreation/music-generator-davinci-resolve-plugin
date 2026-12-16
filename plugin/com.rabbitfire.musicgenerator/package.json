@@ -1,0 +1,10 @@
+{
+    "name": "music-generator-davinci-resolve-plugin",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Workflow Integration: Music Generator in DaVinci Resolve Studio",
+    "main": "main.js",
+    "scripts": {
+        "start": "electron ."
+    }
+}

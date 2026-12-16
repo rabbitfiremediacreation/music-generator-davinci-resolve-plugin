@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<BlackmagicDesign>
+    <Plugin>
+        <Id>com.rabbitfire.musicgenerator</Id>
+        <Name>Music Generator</Name>
+        <Version>0.1.0</Version>
+        <Description>Musik mit der Music-Generator-App erzeugen und in den Media Pool holen</Description>
+        <FilePath>main.js</FilePath>
+    </Plugin>
+</BlackmagicDesign>
