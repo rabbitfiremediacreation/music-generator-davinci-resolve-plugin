@@ -2,6 +2,8 @@
 
 Eine Workflow-Integration-Leiste für DaVinci Resolve Studio, die die laufende Music-Generator-Desktop-App (0.3.0) per MCP fernsteuert.
 
+**Demo-Video (1:18, englisch):** [media/demo.mp4](media/demo.mp4)
+
 ## Was die Leiste kann
 
 - Prompt, Stil, Instrumental, Versionen (1–10, so viele nimmt die App pro Auftrag an)
