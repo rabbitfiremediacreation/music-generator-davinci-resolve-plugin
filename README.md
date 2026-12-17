@@ -1,4 +1,4 @@
-# Music Generator DaVinci Resolve Plugin (Prototyp)
+# Music Generator DaVinci Resolve Plugin
 
 Eine Workflow-Integration-Leiste für DaVinci Resolve Studio, die die laufende Music-Generator-Desktop-App (0.3.0) per MCP fernsteuert.
 
