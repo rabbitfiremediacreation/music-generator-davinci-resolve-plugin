@@ -54,6 +54,17 @@
     </div>
 
     <div class="card">
+      <div class="row scene">
+        <button id="suggestScene" aria-describedby="sceneInfo" disabled>Musik zur Szene</button>
+        <select id="sceneCount" aria-label="Anzahl der Standbilder" disabled>
+          <option value="5">5 Bilder</option>
+          <option value="2">2 Bilder</option>
+          <option value="1">1 Bild</option>
+        </select>
+      </div>
+      <p class="msg" id="sceneInfo" role="status">Prüfe lokale Bildanalyse …</p>
+      <div id="sceneIdeas" role="group" aria-label="Musikideen"></div>
+      <button id="manualScene" class="link" hidden>Als freien Text weiterverwenden</button>
       <label for="prompt">Prompt</label>
       <textarea id="prompt" rows="3" placeholder="z. B. ruhige nächtliche Autofahrt mit warmem E-Piano"></textarea>
 

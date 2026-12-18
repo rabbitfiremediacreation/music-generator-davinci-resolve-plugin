@@ -6,6 +6,8 @@ const api = window.mg;
 let info = null;      // Resolve timeline info
 let state = null;     // Music Generator state (limits, model)
 let settings = {};
+let selectedIdea = null;
+let analyzing = false;
 let busy = false;
 let generating = false;
 
@@ -58,6 +60,11 @@ function showMain() {
 
 // Mirrors lib/workflow.computeDuration for the preview line.
 function previewDuration() {
+  if (selectedIdea) {
+    $('duration').textContent = `${mmss(selectedIdea.duration)} Musik · Bildauswahl`;
+    $('durationNote').textContent = selectedIdea.note || '';
+    return;
+  }
   if (!info || !info.timelineName) {
     $('duration').textContent = 'keine Timeline';
     $('durationNote').textContent = '';
@@ -74,7 +81,26 @@ function previewDuration() {
   $('durationNote').textContent = note;
 }
 
+function sceneProblem() {
+  if (!state) return 'Für Musikvorschläge die lokale Verbindung prüfen.';
+  if (state.sceneUnavailable) return state.sceneUnavailable;
+  if (!info?.timelineName) return 'Für Musikvorschläge eine Timeline öffnen.';
+  if (!info.canExportFrame) return 'Die Bildanalyse benötigt Resolve mit Timeline.ExportFrame.';
+  return null;
+}
+
+function resetScene() {
+  selectedIdea = null;
+  $('sceneIdeas').replaceChildren();
+  $('manualScene').hidden = true;
+  const problem = sceneProblem();
+  $('sceneInfo').textContent = problem || 'Lokal aus Video-In/Out, sonst ein Bild am Playhead.';
+  $('suggestScene').disabled = $('sceneCount').disabled = busy || !!problem;
+  previewDuration();
+}
+
 async function refresh() {
+  $('suggestScene').disabled = $('sceneCount').disabled = true;
   const r = await api.resolveInfo();
   if (r.ok) {
     info = r.value;
@@ -101,7 +127,8 @@ async function refresh() {
     badge('keine Verbindung', 'err');
     setStatus(s.error, 'err');
   }
-  previewDuration();
+  if (selectedIdea) setStatus('Auswahl aktualisiert. Der Text bleibt erhalten, die Szenenbindung wurde gelöst.');
+  resetScene();
 }
 
 function showTarget(t) {
@@ -129,11 +156,14 @@ function saveForm() {
   api.settingsSave(patch);
 }
 
-// canCancel: only generating can be stopped, fetching from the library cannot.
+// Generation and scene analysis can be stopped. Library imports run to completion.
 function setBusy(on, canCancel = true) {
   busy = on;
   $('generate').disabled = on;
-  generating = on && canCancel;
+  $('suggestScene').disabled = $('sceneCount').disabled = on || !!sceneProblem();
+  $('manualScene').disabled = on;
+  for (const b of $('sceneIdeas').children) b.disabled = on;
+  generating = on && canCancel && !analyzing;
   document.body.classList.toggle('generating', generating);
   showGenerateLabel();
   $('jobBar').hidden = !on;
@@ -271,12 +301,73 @@ $('resetDir').addEventListener('click', async () => {
 
 $('variants').addEventListener('input', showGenerateLabel);
 
+// Choosing an idea is explicit so a draft survives analysis and errors.
+function showIdeas({ ideas, duration, note, framesUsed }) {
+  const panel = $('sceneIdeas');
+  for (const [index, idea] of ideas.entries()) {
+    const button = document.createElement('button');
+    const meter = idea.timesignature === '6' ? '6/8' : `${idea.timesignature}/4`;
+    button.textContent = `${index === 0 ? 'A' : 'B'} · ${idea.style} · ${idea.bpm} BPM · ${meter}`;
+    const excerpt = document.createElement('span');
+    excerpt.textContent = idea.prompt;
+    button.title = idea.prompt;
+    button.append(excerpt);
+    button.setAttribute('aria-pressed', 'false');
+    button.onclick = () => {
+      selectedIdea = { index, duration, note };
+      $('manualScene').hidden = false;
+      for (const choice of panel.children) choice.setAttribute('aria-pressed', String(choice === button));
+      $('prompt').value = idea.prompt;
+      $('style').value = idea.style;
+      $('instrumental').checked = true;
+      previewDuration();
+      setStatus('Vorschlag übernommen. Du kannst den Text vor dem Generieren bearbeiten.', 'ok');
+    };
+    panel.append(button);
+  }
+  const images = framesUsed === 1 ? '1 Bild' : `${framesUsed} Bilder`;
+  $('sceneInfo').textContent = `${images} · ${duration} s Musik · Vorschlag wählen`;
+}
+
+$('sceneCount').addEventListener('change', resetScene);
+
+$('manualScene').addEventListener('click', () => {
+  selectedIdea = null;
+  $('manualScene').hidden = true;
+  for (const choice of $('sceneIdeas').children) choice.setAttribute('aria-pressed', 'false');
+  previewDuration();
+  setStatus('Der Text bleibt erhalten. Dauer und Tempo folgen wieder dem normalen Ablauf.');
+});
+
+$('suggestScene').addEventListener('click', async () => {
+  if (busy) return;
+  resetScene();
+  analyzing = true;
+  setBusy(true);
+  setBar(0);
+  $('sceneInfo').textContent = 'Music Generator analysiert die Szene lokal …';
+  setStatus('Analysiere die Szene in Music Generator …');
+  try {
+    const r = await api.suggestScene(Number($('sceneCount').value));
+    if (!r.ok) {
+      $('sceneInfo').textContent = r.error;
+      return setStatus(r.error, 'err');
+    }
+    showIdeas(r.value);
+    setStatus('Zwei Musikideen stehen zur Auswahl.', 'ok');
+  } finally {
+    analyzing = false;
+    setBusy(false);
+  }
+});
+
 $('generate').addEventListener('click', async () => {
   if (busy) return;
   saveForm();
   setBusy(true);
   setStatus('Lese Timeline …');
   const r = await api.generate({
+    sceneIndex: selectedIdea?.index,
     prompt: $('prompt').value,
     style: $('style').value,
     instrumental: $('instrumental').checked,

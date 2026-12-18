@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('mg', {
   resolveInfo: () => ipcRenderer.invoke('resolve:info'),
   setTarget: (dir) => ipcRenderer.invoke('target:set', dir),
   chooseFolder: (start) => ipcRenderer.invoke('dialog:folder', start),
+  suggestScene: (count) => ipcRenderer.invoke('scene:suggest', count),
   generate: (req) => ipcRenderer.invoke('generate:start', req),
   libraryList: () => ipcRenderer.invoke('library:list'),
   libraryFetch: (ids, place) => ipcRenderer.invoke('library:fetch', ids, place),

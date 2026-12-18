@@ -19,14 +19,16 @@ function findCapabilities(value, depth = 0) {
   return null;
 }
 
-let schemaCache = null;
 async function generateSchema(client) {
-  if (schemaCache) return schemaCache;
   await client.init();
   const list = await client.rpc('tools/list', {});
   const tool = (list.tools || []).find((t) => t.name === 'generate_music');
-  schemaCache = (tool && tool.inputSchema && tool.inputSchema.properties) || {};
-  return schemaCache;
+  return tool?.inputSchema?.properties ?? {};
+}
+
+function sameSelection(a, b) {
+  return !!a && !!b && a.provider === b.provider && a.synthesis === b.synthesis &&
+    (a.language ?? '') === (b.language ?? '');
 }
 
 // Readiness, active model profile and its limits.
@@ -36,8 +38,7 @@ async function inspect(client) {
   const models = await client.callTool('list_models', { view: 'installed' });
   const selection = models.selection;
   const profiles = models.profiles || [];
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const profile = profiles.find((p) => same(p.selection, selection));
+  const profile = profiles.find((p) => sameSelection(p.selection, selection));
   let caps = null;
   if (selection) {
     const policy = await client.callTool('get_context', { sections: ['policy'], selection });
@@ -48,9 +49,15 @@ async function inspect(client) {
     busy: !!status.busy,
     version: status.version || null,
     selection,
+    vision: models.vision_model ?? null,
     profileName: profile ? profile.name : null,
-    profileAvailable: profile ? profile.available !== false : true,
+    profileAvailable: profile ? profile.available !== false : !Array.isArray(models.profiles),
     limits: {
+      prompt: caps?.prompt === true,
+      needsReference: caps?.reference_audio === true,
+      bars: Boolean(caps?.bars?.length),
+      bpm: caps?.bpm === true,
+      advanced: caps?.advanced === true,
       minDuration: caps ? caps.min_duration : 10,
       maxDuration: caps ? caps.max_duration : 600,
       maxVariants: caps ? caps.max_variants : 2,
@@ -141,6 +148,8 @@ async function run(client, request, onEvent, shouldStop = () => false) {
   put('title', request.title);
   put('instrumental', !!request.instrumental);
   put('duration', request.duration);
+  if (request.limits?.bpm) put('bpm', request.bpm);
+  if (request.limits?.advanced) put('timesignature', request.timesignature);
   put('variants', request.variants);
   put('model_selection', request.selection);
 
@@ -182,4 +191,4 @@ async function cancel(client, ids) {
   }
 }
 
-module.exports = { inspect, computeDuration, run, cancel, deliver, findCapabilities, safeName, RESERVE_SECONDS, MAX_VERSIONS };
+module.exports = { inspect, sameSelection, computeDuration, run, cancel, deliver, findCapabilities, safeName, RESERVE_SECONDS, MAX_VERSIONS };
