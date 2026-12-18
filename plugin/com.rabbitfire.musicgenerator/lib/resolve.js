@@ -99,7 +99,8 @@ async function timelineInfo() {
     seconds = (end - start) / fps;
     source = 'timeline';
   }
-  return { projectName, timelineName, fps, start, end, playhead, inOut, seconds, source };
+  const canExportFrame = typeof timeline.ExportFrame === 'function' && typeof timeline.GetUniqueId === 'function';
+  return { projectName, timelineName, fps, start, end, playhead, inOut, seconds, source, canExportFrame };
 }
 
 // File paths of all clips in the project's Media Pool.
@@ -195,4 +196,4 @@ async function placeAtPlayhead(items, seconds) {
   return { tracks, playhead };
 }
 
-module.exports = { timelineInfo, projectMedia, importFiles, placeAtPlayhead, cleanup, timecodeToFrame };
+module.exports = { current, timelineInfo, projectMedia, importFiles, placeAtPlayhead, cleanup, timecodeToFrame };
